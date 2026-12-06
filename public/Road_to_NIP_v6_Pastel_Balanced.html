@@ -5149,7 +5149,9 @@
      </label>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-     <button class="btn btn-primary btn-sm" onclick="startTryout('mini')">🎯 TO Mini Campuran (30 Soal)</button>
+     <button class="btn btn-primary btn-sm" onclick="startTryout('mini_15')">⚡ Drill Campuran (15 Soal)</button>
+     <button class="btn btn-primary btn-sm" onclick="startTryout('mini')">🎯 Drill Campuran (30 Soal)</button>
+     <button class="btn btn-primary btn-sm" onclick="startTryout('mini_40')">🔥 Drill Campuran (40 Soal)</button>
      <button class="btn btn-success btn-sm" onclick="startTryout('alfaiz')">🎓 Drill Modul Al Faiz (51 Soal)</button>
      <button class="btn btn-primary btn-sm" onclick="startTryout('alfaiz_twk26')">📗 Drill Buku TWK Al Faiz &amp; Dhedi (60 Soal)</button>
      <button class="btn btn-pink btn-sm" onclick="startTryout('alfaiz_tiu26')">📘 Drill Buku TIU Al Faiz 2026 (70 Soal)</button>
@@ -6323,7 +6325,7 @@ function startTryout(mode) {
  const tiu = QUESTIONS.filter(q => q.cat === 'TIU');
  const tkp = QUESTIONS.filter(q => q.cat === 'TKP');
  let selected = [], durationSec = 6000, label = '';
- const isDrill = ['mistakes','bookmarks','alfaiz','alfaiz_twk26','alfaiz_tiu26','alfaiz_tkp26','vindikasi_tkp26','vindikasi_tiu26','vindikasi_twk26','vindikasi_pemanasan26','drill_tiu27','drill_twk27','drill_tkp_prem','drill_sim24','drill_kd_azka','drill_kisi26','drill_fr_tiu26','drill_kak_sisil','drill_alfaiz27','mini','twk','tiu_num','tiu_vf','tiu_kd','tkp'].includes(mode);
+ const isDrill = ['mistakes','bookmarks','alfaiz','alfaiz_twk26','alfaiz_tiu26','alfaiz_tkp26','vindikasi_tkp26','vindikasi_tiu26','vindikasi_twk26','vindikasi_pemanasan26','drill_tiu27','drill_twk27','drill_tkp_prem','drill_sim24','drill_kd_azka','drill_kisi26','drill_fr_tiu26','drill_kak_sisil','drill_alfaiz27','mini_15','mini','mini_40','twk','tiu_num','tiu_vf','tiu_kd','tkp'].includes(mode);
  const studyMode = isDrill && document.getElementById('studyModeToggle').checked;
 
  if (mode === 'mistakes') {
@@ -6507,9 +6509,15 @@ function startTryout(mode) {
   selected = QUESTIONS.filter(q => q.tag === 'vindikasi_pemanasan26');
   durationSec = 90 * 60;
   label = `Drill Pemanasan CPNS 2026 (${selected.length} Soal Baru • TWK + TIU SVG + TKP)`;
+ } else if (mode === 'mini_15') {
+  selected = [...shuffle(twk).slice(0, 5), ...shuffle(tiu).slice(0, 5), ...shuffle(tkp).slice(0, 5)];
+  durationSec = 15 * 60; label = 'Drill Campuran (15 Soal • 5 TWK + 5 TIU + 5 TKP)';
  } else if (mode === 'mini') {
   selected = [...shuffle(twk).slice(0, 10), ...shuffle(tiu).slice(0, 10), ...shuffle(tkp).slice(0, 10)];
-  durationSec = 25 * 60; label = 'TO Mini Campuran (30 Soal)';
+  durationSec = 25 * 60; label = 'Drill Campuran (30 Soal • 10 TWK + 10 TIU + 10 TKP)';
+ } else if (mode === 'mini_40') {
+  selected = [...shuffle(twk).slice(0, 11), ...shuffle(tiu).slice(0, 13), ...shuffle(tkp).slice(0, 16)];
+  durationSec = 35 * 60; label = 'Drill Campuran (40 Soal • 11 TWK + 13 TIU + 16 TKP)';
  } else if (mode === 'twk') {
   selected = shuffle(twk).slice(0, 15); durationSec = 15 * 60; label = 'Drill TWK (15 Soal)';
  } else if (mode === 'tiu_num') {
