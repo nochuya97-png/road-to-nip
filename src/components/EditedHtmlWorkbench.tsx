@@ -171,7 +171,7 @@ export function EditedHtmlWorkbench() {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-2 max-w-3xl">
           <div className="text-xs font-medium text-[var(--app-muted)]">
-            File HTML Sudah Diedit Langsung · 67 Materi, 1.492 Soal (12 Paket TO • KepmenPANRB 674/2026), 38 Cheat Sheet, 105 Flashcard &amp; Yippie AI
+            File HTML Sudah Diedit Langsung · 71 Materi, 1.504 Soal (12 Paket TO • KepmenPANRB 674/2026), 42 Cheat Sheet, 117 Flashcard &amp; Yippie AI
           </div>
           <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-[var(--app-text)] leading-tight text-balance">
             Road to NIP v6 — Versi Pastel Seimbang (Light & Dark Mode)
