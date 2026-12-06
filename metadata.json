@@ -1,0 +1,6 @@
+{
+  "name": "PastelDark Studio",
+  "description": "Eksplorasi dan perbandingan tema dark mode pastel yang seimbang dan nyaman di mata untuk aplikasi belajar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,218 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Typed CSS <color> custom properties so multi-stop gradients & ambient washes genuinely interpolate */
+@property --app-canvas { syntax: "<color>"; inherits: true; initial-value: #1d2131; }
+@property --app-surface { syntax: "<color>"; inherits: true; initial-value: #262b3f; }
+@property --app-surface-hover { syntax: "<color>"; inherits: true; initial-value: #30364f; }
+@property --app-border { syntax: "<color>"; inherits: true; initial-value: #39405c; }
+@property --app-text { syntax: "<color>"; inherits: true; initial-value: #e8ecf8; }
+@property --app-muted { syntax: "<color>"; inherits: true; initial-value: #a5b0ce; }
+@property --app-accent { syntax: "<color>"; inherits: true; initial-value: #b0bcf8; }
+@property --app-accent-ink { syntax: "<color>"; inherits: true; initial-value: #181c2e; }
+@property --app-warm { syntax: "<color>"; inherits: true; initial-value: #f2c18d; }
+@property --app-success { syntax: "<color>"; inherits: true; initial-value: #9cd6b5; }
+@property --app-info { syntax: "<color>"; inherits: true; initial-value: #96ccf0; }
+@property --app-aura-from { syntax: "<color>"; inherits: true; initial-value: #99b2ee; }
+@property --app-aura-via { syntax: "<color>"; inherits: true; initial-value: #b1a4e8; }
+@property --app-aura-to { syntax: "<color>"; inherits: true; initial-value: #cda6df; }
+
+@property --lt-canvas { syntax: "<color>"; inherits: true; initial-value: #f6f7fc; }
+@property --lt-surface { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --lt-surface-hover { syntax: "<color>"; inherits: true; initial-value: #eff2fa; }
+@property --lt-border { syntax: "<color>"; inherits: true; initial-value: #e2e7f4; }
+@property --lt-text-primary { syntax: "<color>"; inherits: true; initial-value: #1e243b; }
+@property --lt-text-muted { syntax: "<color>"; inherits: true; initial-value: #5b6482; }
+@property --lt-hero-from { syntax: "<color>"; inherits: true; initial-value: #cfe0ff; }
+@property --lt-hero-via { syntax: "<color>"; inherits: true; initial-value: #ded5ff; }
+@property --lt-hero-to { syntax: "<color>"; inherits: true; initial-value: #eed8fa; }
+@property --lt-hero-border { syntax: "<color>"; inherits: true; initial-value: #c7cef2; }
+@property --lt-hero-text { syntax: "<color>"; inherits: true; initial-value: #1d2240; }
+@property --lt-hero-muted { syntax: "<color>"; inherits: true; initial-value: #3e466b; }
+@property --lt-hero-btn-bg { syntax: "<color>"; inherits: true; initial-value: #1f2544; }
+@property --lt-hero-btn-text { syntax: "<color>"; inherits: true; initial-value: #f8f9ff; }
+@property --lt-hero-ghost-bg { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --lt-hero-ghost-border { syntax: "<color>"; inherits: true; initial-value: #b5bee6; }
+@property --lt-hero-ghost-text { syntax: "<color>"; inherits: true; initial-value: #232949; }
+@property --lt-accent-primary { syntax: "<color>"; inherits: true; initial-value: #5a67d8; }
+@property --lt-accent-ink { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --lt-accent-secondary { syntax: "<color>"; inherits: true; initial-value: #c87d2f; }
+@property --lt-accent-success { syntax: "<color>"; inherits: true; initial-value: #2f8566; }
+@property --lt-accent-info { syntax: "<color>"; inherits: true; initial-value: #3574b8; }
+
+@property --dk-canvas { syntax: "<color>"; inherits: true; initial-value: #1d2131; }
+@property --dk-surface { syntax: "<color>"; inherits: true; initial-value: #262b3f; }
+@property --dk-surface-hover { syntax: "<color>"; inherits: true; initial-value: #30364f; }
+@property --dk-border { syntax: "<color>"; inherits: true; initial-value: #39405c; }
+@property --dk-text-primary { syntax: "<color>"; inherits: true; initial-value: #e8ecf8; }
+@property --dk-text-muted { syntax: "<color>"; inherits: true; initial-value: #a5b0ce; }
+@property --dk-hero-from { syntax: "<color>"; inherits: true; initial-value: #99b2ee; }
+@property --dk-hero-via { syntax: "<color>"; inherits: true; initial-value: #b1a4e8; }
+@property --dk-hero-to { syntax: "<color>"; inherits: true; initial-value: #cda6df; }
+@property --dk-hero-border { syntax: "<color>"; inherits: true; initial-value: #b7bbe8; }
+@property --dk-hero-text { syntax: "<color>"; inherits: true; initial-value: #161a2e; }
+@property --dk-hero-muted { syntax: "<color>"; inherits: true; initial-value: #2b3152; }
+@property --dk-hero-btn-bg { syntax: "<color>"; inherits: true; initial-value: #191d32; }
+@property --dk-hero-btn-text { syntax: "<color>"; inherits: true; initial-value: #f0f3ff; }
+@property --dk-hero-ghost-bg { syntax: "<color>"; inherits: true; initial-value: #e9ecfb; }
+@property --dk-hero-ghost-border { syntax: "<color>"; inherits: true; initial-value: #7e88be; }
+@property --dk-hero-ghost-text { syntax: "<color>"; inherits: true; initial-value: #191d32; }
+@property --dk-accent-primary { syntax: "<color>"; inherits: true; initial-value: #b0bcf8; }
+@property --dk-accent-ink { syntax: "<color>"; inherits: true; initial-value: #181c2e; }
+@property --dk-accent-secondary { syntax: "<color>"; inherits: true; initial-value: #f2c18d; }
+@property --dk-accent-success { syntax: "<color>"; inherits: true; initial-value: #9cd6b5; }
+@property --dk-accent-info { syntax: "<color>"; inherits: true; initial-value: #96ccf0; }
+
+:root {
+  --theme-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --theme-dur: 700ms;
+  transition:
+    --app-canvas var(--theme-dur) var(--theme-ease),
+    --app-surface var(--theme-dur) var(--theme-ease),
+    --app-surface-hover var(--theme-dur) var(--theme-ease),
+    --app-border var(--theme-dur) var(--theme-ease),
+    --app-text var(--theme-dur) var(--theme-ease),
+    --app-muted var(--theme-dur) var(--theme-ease),
+    --app-accent var(--theme-dur) var(--theme-ease),
+    --app-accent-ink var(--theme-dur) var(--theme-ease),
+    --app-warm var(--theme-dur) var(--theme-ease),
+    --app-success var(--theme-dur) var(--theme-ease),
+    --app-info var(--theme-dur) var(--theme-ease),
+    --app-aura-from var(--theme-dur) var(--theme-ease),
+    --app-aura-via var(--theme-dur) var(--theme-ease),
+    --app-aura-to var(--theme-dur) var(--theme-ease),
+    --lt-canvas var(--theme-dur) var(--theme-ease),
+    --lt-surface var(--theme-dur) var(--theme-ease),
+    --lt-surface-hover var(--theme-dur) var(--theme-ease),
+    --lt-border var(--theme-dur) var(--theme-ease),
+    --lt-text-primary var(--theme-dur) var(--theme-ease),
+    --lt-text-muted var(--theme-dur) var(--theme-ease),
+    --lt-hero-from var(--theme-dur) var(--theme-ease),
+    --lt-hero-via var(--theme-dur) var(--theme-ease),
+    --lt-hero-to var(--theme-dur) var(--theme-ease),
+    --lt-hero-border var(--theme-dur) var(--theme-ease),
+    --lt-hero-text var(--theme-dur) var(--theme-ease),
+    --lt-hero-muted var(--theme-dur) var(--theme-ease),
+    --lt-hero-btn-bg var(--theme-dur) var(--theme-ease),
+    --lt-hero-btn-text var(--theme-dur) var(--theme-ease),
+    --lt-hero-ghost-bg var(--theme-dur) var(--theme-ease),
+    --lt-hero-ghost-border var(--theme-dur) var(--theme-ease),
+    --lt-hero-ghost-text var(--theme-dur) var(--theme-ease),
+    --lt-accent-primary var(--theme-dur) var(--theme-ease),
+    --lt-accent-ink var(--theme-dur) var(--theme-ease),
+    --lt-accent-secondary var(--theme-dur) var(--theme-ease),
+    --lt-accent-success var(--theme-dur) var(--theme-ease),
+    --lt-accent-info var(--theme-dur) var(--theme-ease),
+    --dk-canvas var(--theme-dur) var(--theme-ease),
+    --dk-surface var(--theme-dur) var(--theme-ease),
+    --dk-surface-hover var(--theme-dur) var(--theme-ease),
+    --dk-border var(--theme-dur) var(--theme-ease),
+    --dk-text-primary var(--theme-dur) var(--theme-ease),
+    --dk-text-muted var(--theme-dur) var(--theme-ease),
+    --dk-hero-from var(--theme-dur) var(--theme-ease),
+    --dk-hero-via var(--theme-dur) var(--theme-ease),
+    --dk-hero-to var(--theme-dur) var(--theme-ease),
+    --dk-hero-border var(--theme-dur) var(--theme-ease),
+    --dk-hero-text var(--theme-dur) var(--theme-ease),
+    --dk-hero-muted var(--theme-dur) var(--theme-ease),
+    --dk-hero-btn-bg var(--theme-dur) var(--theme-ease),
+    --dk-hero-btn-text var(--theme-dur) var(--theme-ease),
+    --dk-hero-ghost-bg var(--theme-dur) var(--theme-ease),
+    --dk-hero-ghost-border var(--theme-dur) var(--theme-ease),
+    --dk-hero-ghost-text var(--theme-dur) var(--theme-ease),
+    --dk-accent-primary var(--theme-dur) var(--theme-ease),
+    --dk-accent-ink var(--theme-dur) var(--theme-ease),
+    --dk-accent-secondary var(--theme-dur) var(--theme-ease),
+    --dk-accent-success var(--theme-dur) var(--theme-ease),
+    --dk-accent-info var(--theme-dur) var(--theme-ease);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    letter-spacing: 0.008em;
+    background-color: var(--app-canvas);
+    color: var(--app-text);
+    transition:
+      background-color var(--theme-dur) var(--theme-ease),
+      color var(--theme-dur) var(--theme-ease);
+  }
+}
+
+/* Soft atmospheric pastel aura behind studio canvas that visibly morphs on theme switch */
+.studio-ambient-bg {
+  background-image:
+    radial-gradient(ellipse 75% 42% at 15% 0%, color-mix(in srgb, var(--app-aura-from) 24%, transparent), transparent 68%),
+    radial-gradient(ellipse 65% 42% at 88% 8%, color-mix(in srgb, var(--app-aura-to) 20%, transparent), transparent 68%),
+    radial-gradient(ellipse 60% 35% at 50% 60%, color-mix(in srgb, var(--app-aura-via) 10%, transparent), transparent 72%);
+}
+
+/* Direct @property-driven gradients so Hero Banners & Swatches smoothly morph stop-by-stop */
+.hero-gradient-lt {
+  background-image: linear-gradient(135deg, var(--lt-hero-from) 0%, var(--lt-hero-via) 50%, var(--lt-hero-to) 100%);
+}
+
+.hero-gradient-dk {
+  background-image: linear-gradient(135deg, var(--dk-hero-from) 0%, var(--dk-hero-via) 50%, var(--dk-hero-to) 100%);
+}
+
+.swatch-hero-lt {
+  background-image: linear-gradient(90deg, var(--lt-hero-from) 0%, var(--lt-hero-via) 50%, var(--lt-hero-to) 100%);
+}
+
+.swatch-hero-dk {
+  background-image: linear-gradient(90deg, var(--dk-hero-from) 0%, var(--dk-hero-via) 50%, var(--dk-hero-to) 100%);
+}
+
+.theme-surface-transition {
+  transition:
+    background-color var(--theme-dur) var(--theme-ease),
+    border-color var(--theme-dur) var(--theme-ease),
+    color var(--theme-dur) var(--theme-ease),
+    box-shadow var(--theme-dur) var(--theme-ease),
+    fill var(--theme-dur) var(--theme-ease),
+    stroke var(--theme-dur) var(--theme-ease),
+    --tw-gradient-from var(--theme-dur) var(--theme-ease),
+    --tw-gradient-via var(--theme-dur) var(--theme-ease),
+    --tw-gradient-to var(--theme-dur) var(--theme-ease);
+}
+
+@keyframes themeLabelReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-theme-reveal {
+  animation: themeLabelReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  body,
+  .theme-surface-transition,
+  .animate-theme-reveal {
+    transition: none !important;
+    animation: none !important;
+  }
+}
