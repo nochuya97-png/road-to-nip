@@ -146,7 +146,7 @@ export default function App() {
               Road to NIP v6
             </span>
             <span className="hidden sm:inline text-[var(--app-muted)] truncate">
-              · 73 Materi · 1.594 Soal · 44 Cheat Sheet · Yippie AI Aktif
+              · 81 Materi · 2.041 Soal · 48 Cheat Sheet · Yippie AI Aktif
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
