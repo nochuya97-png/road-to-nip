@@ -171,7 +171,7 @@ export function EditedHtmlWorkbench() {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-2 max-w-3xl">
           <div className="text-xs font-medium text-[var(--app-muted)]">
-            File HTML Sudah Diedit Langsung · 71 Materi, 1.504 Soal (12 Paket TO • KepmenPANRB 674/2026), 42 Cheat Sheet, 117 Flashcard &amp; Yippie AI
+            File HTML Sudah Diedit Langsung · 73 Materi, 1.594 Soal (13 Paket TO • KepmenPANRB 674/2026 &amp; Al Faiz 2027), 44 Cheat Sheet, 129 Flashcard &amp; Yippie AI
           </div>
           <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-[var(--app-text)] leading-tight text-balance">
             Road to NIP v6 — Versi Pastel Seimbang (Light & Dark Mode)
@@ -179,7 +179,7 @@ export function EditedHtmlWorkbench() {
           <p className="text-sm sm:text-base text-[var(--app-muted)] leading-relaxed">
             Coba langsung hasil edit web aslimu di bawah ini. Klik{' '}
             <span className="font-medium text-[var(--app-text)]">Download File HTML</span> untuk
-            unduh langsung via Blob (~1,64 MB), atau pakai{' '}
+            unduh langsung via Blob (~2,02 MB), atau pakai{' '}
             <span className="font-medium text-[var(--app-text)]">Salin Kode HTML</span> jika
             browser memblokir unduhan.
           </p>

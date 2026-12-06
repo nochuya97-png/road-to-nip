@@ -1,4 +1,4 @@
-export const EDITED_HTML_PREVIEW_URL = '/Road_to_NIP_v6_Pastel_Balanced.html?v=37';
+export const EDITED_HTML_PREVIEW_URL = '/Road_to_NIP_v6_Pastel_Balanced.html?v=39';
 export const DOWNLOAD_FILENAME = 'Road_to_NIP_v6_Pastel_Balanced.html';
 
 export async function fetchVerifiedEditedHtml(
