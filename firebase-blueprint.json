@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "StudyState": {
+      "title": "StudyState",
+      "description": "User-scoped study preferences, Dark/Light theme, pastel vibe, and SKD learning progress synced across links and devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "theme": {
+          "type": "string",
+          "description": "Preferred UI color theme.",
+          "enum": ["light", "dark"],
+          "maxLength": 10
+        },
+        "vibe": {
+          "type": "string",
+          "description": "Preferred pastel theme vibe identifier.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "doneMaterials": {
+          "type": "array",
+          "description": "Completed material IDs (capped at 300)."
+        },
+        "toHistory": {
+          "type": "array",
+          "description": "Recent tryout summary history entries (capped at 20)."
+        },
+        "mistakeIds": {
+          "type": "array",
+          "description": "Question IDs tracked in the error bank (capped at 3000)."
+        },
+        "subStats": {
+          "type": "object",
+          "description": "Subtopic accuracy map (capped at 150 keys)."
+        },
+        "habitData": {
+          "type": "object",
+          "description": "Study target date, daily goal, streak, and daily solve count."
+        },
+        "fcMastered": {
+          "type": "array",
+          "description": "Mastered flashcard IDs (capped at 500)."
+        },
+        "bookmarks": {
+          "type": "object",
+          "description": "Bookmarked question notes keyed by question ID (capped at 1000 keys)."
+        },
+        "speedBest": {
+          "type": "integer",
+          "description": "Highest 60-second speed drill score."
+        },
+        "activeExam": {
+          "type": "object",
+          "description": "Optional paused tryout state for cross-device resume."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of document creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest sync."
+        }
+      },
+      "required": [
+        "ownerId",
+        "theme",
+        "vibe",
+        "doneMaterials",
+        "toHistory",
+        "mistakeIds",
+        "subStats",
+        "habitData",
+        "fcMastered",
+        "bookmarks",
+        "speedBest",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/studyStates/{userId}": {
+      "schema": {
+        "$ref": "#/entities/StudyState"
+      },
+      "description": "Private study progress and theme/vibe document strictly owned by userId == request.auth.uid."
+    }
+  }
+}

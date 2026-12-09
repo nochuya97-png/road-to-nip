@@ -1,0 +1,111 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidHabitData(h) {
+      return h is map
+        && h.keys().hasAll(['targetDate', 'dailyGoal', 'streak', 'lastActiveDay', 'todayKey', 'todayCount'])
+        && h.keys().hasOnly(['targetDate', 'dailyGoal', 'streak', 'lastActiveDay', 'todayKey', 'todayCount'])
+        && h.targetDate is string && h.targetDate.size() <= 32
+        && h.dailyGoal is int && h.dailyGoal >= 1 && h.dailyGoal <= 500
+        && h.streak is int && h.streak >= 0 && h.streak <= 5000
+        && h.lastActiveDay is string && h.lastActiveDay.size() <= 32
+        && h.todayKey is string && h.todayKey.size() <= 32
+        && h.todayCount is int && h.todayCount >= 0 && h.todayCount <= 5000;
+    }
+
+    function isValidStudyState(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'theme', 'vibe', 'doneMaterials', 'toHistory',
+          'mistakeIds', 'subStats', 'habitData', 'fcMastered',
+          'bookmarks', 'speedBest', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'theme', 'vibe', 'doneMaterials', 'toHistory',
+          'mistakeIds', 'subStats', 'habitData', 'fcMastered',
+          'bookmarks', 'speedBest', 'activeExam', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.theme is string
+        && data.theme.size() <= 10
+        && data.theme in ['light', 'dark']
+        && data.vibe is string
+        && data.vibe.size() >= 1
+        && data.vibe.size() <= 32
+        && data.vibe.matches('^[a-z0-9_\\-]+$')
+        && data.doneMaterials is list
+        && data.doneMaterials.size() <= 300
+        && (data.doneMaterials.size() == 0 || (data.doneMaterials[0] is string && data.doneMaterials[0].size() <= 64))
+        && data.toHistory is list
+        && data.toHistory.size() <= 20
+        && (data.toHistory.size() == 0 || data.toHistory[0] is map)
+        && data.mistakeIds is list
+        && data.mistakeIds.size() <= 3000
+        && (data.mistakeIds.size() == 0 || data.mistakeIds[0] is int)
+        && data.subStats is map
+        && data.subStats.keys().size() <= 150
+        && isValidHabitData(data.habitData)
+        && data.fcMastered is list
+        && data.fcMastered.size() <= 500
+        && (data.fcMastered.size() == 0 || (data.fcMastered[0] is string && data.fcMastered[0].size() <= 64))
+        && data.bookmarks is map
+        && data.bookmarks.keys().size() <= 1000
+        && data.speedBest is int
+        && data.speedBest >= 0
+        && data.speedBest <= 10000
+        && (!('activeExam' in data) || data.activeExam == null || (data.activeExam is map && data.activeExam.keys().size() <= 20))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /studyStates/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidStudyState(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidStudyState(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'theme', 'vibe', 'doneMaterials', 'toHistory',
+          'mistakeIds', 'subStats', 'habitData', 'fcMastered',
+          'bookmarks', 'speedBest', 'activeExam', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+  }
+}

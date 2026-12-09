@@ -1,6 +1,27 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id">
 <head>
+<script>
+(function(){
+ function readThemeRaw(k){
+  try {
+   var v = localStorage.getItem(k);
+   if (v === null && window.parent && window.parent !== window) {
+    try { v = window.parent.localStorage.getItem(k); } catch(e2){}
+   }
+   if (v === null) return null;
+   try { return JSON.parse(v); } catch(e3){ return v; }
+  } catch(e){ return null; }
+ }
+ var t = readThemeRaw('cpns_theme_v6') || readThemeRaw('cpns_theme');
+ if (t !== 'light' && t !== 'dark') {
+  t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+ }
+ document.documentElement.setAttribute('data-theme', t);
+ var vb = readThemeRaw('cpns_v6_vibe');
+ if (vb && vb !== 'aura' && vb !== 'cyber') document.documentElement.setAttribute('data-vibe', vb);
+})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Road to NIP ✨ v6 — Web Belajar CPNS Interaktif</title>
@@ -5795,18 +5816,59 @@ const QUOTES = [
  '🚀 "Salah pas latihan itu bagus banget, berarti kamu nggak bakal jatuh di jebakan yang sama pas ujian asli!"'
 ];
 
-// Safe localStorage helpers
+// Safe localStorage helpers with same-origin parent mirror & Cloud Sync bridge
+const _memStore = {};
+let _applyingCloudState = false;
+let _bootDone = false;
+let _syncNotifyTimer = null;
+const SYNC_KEYS = new Set([
+ 'cpns_theme_v6', 'cpns_v6_vibe', 'cpns_v6_done_mats', 'cpns_v6_to_history',
+ 'cpns_v6_mistakes', 'cpns_v6_sub_stats', 'cpns_v6_habits', 'cpns_v6_fc_mastered',
+ 'cpns_v6_bookmarks', 'cpns_v6_speed_best', 'cpns_v6_active_exam'
+]);
 function storageGet(key, fallback) {
  try {
-  const raw = localStorage.getItem(key);
+  let raw = null;
+  try { raw = localStorage.getItem(key); } catch (e1) {}
+  if (raw === null && window.parent && window.parent !== window) {
+   try { raw = window.parent.localStorage.getItem(key); } catch (e2) {}
+  }
+  if (raw === null && Object.prototype.hasOwnProperty.call(_memStore, key)) {
+   return _memStore[key];
+  }
   return raw !== null ? JSON.parse(raw) : fallback;
  } catch (e) { return fallback; }
 }
+function scheduleParentSync(immediate) {
+ if (_applyingCloudState || !_bootDone) return;
+ if (!window.parent || window.parent === window) return;
+ if (immediate) {
+  if (_syncNotifyTimer) { clearTimeout(_syncNotifyTimer); _syncNotifyTimer = null; }
+  try { window.parent.postMessage({ type: 'RNIP_STATE_CHANGED', state: collectSyncState() }, window.location.origin); } catch (e) {}
+  return;
+ }
+ if (_syncNotifyTimer) clearTimeout(_syncNotifyTimer);
+ _syncNotifyTimer = setTimeout(() => {
+  _syncNotifyTimer = null;
+  try { window.parent.postMessage({ type: 'RNIP_STATE_CHANGED', state: collectSyncState() }, window.location.origin); } catch (e) {}
+ }, 350);
+}
 function storageSet(key, val) {
- try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+ _memStore[key] = val;
+ const s = JSON.stringify(val);
+ try { localStorage.setItem(key, s); } catch (e) {}
+ if (window.parent && window.parent !== window) {
+  try { window.parent.localStorage.setItem(key, s); } catch (e2) {}
+ }
+ if (SYNC_KEYS.has(key)) scheduleParentSync(key === 'cpns_theme_v6' || key === 'cpns_v6_vibe');
 }
 function storageRemove(key) {
+ delete _memStore[key];
  try { localStorage.removeItem(key); } catch (e) {}
+ if (window.parent && window.parent !== window) {
+  try { window.parent.localStorage.removeItem(key); } catch (e2) {}
+ }
+ if (SYNC_KEYS.has(key)) scheduleParentSync(false);
 }
 
 // State with seamless migration from v5
@@ -5877,8 +5939,70 @@ function recordStudyActivity(solvedDelta = 0) {
  storageSet('cpns_v6_habits', habitData);
 }
 
+function getEffectiveTheme() {
+ const s = storageGet('cpns_theme_v6', null) || (function(){ try { return localStorage.getItem('cpns_theme'); } catch(e){ return null; } })();
+ if (s === 'dark' || s === 'light') return s;
+ return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+}
+function collectSyncState() {
+ return {
+  theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
+  vibe: currentVibe || 'periwinkle',
+  doneMaterials: Array.isArray(doneMaterials) ? doneMaterials : [],
+  toHistory: Array.isArray(toHistory) ? toHistory : [],
+  mistakeIds: Array.isArray(mistakeIds) ? mistakeIds : [],
+  subStats: subStats && typeof subStats === 'object' ? subStats : {},
+  habitData: habitData && typeof habitData === 'object' ? habitData : {},
+  fcMastered: Array.isArray(fcMastered) ? fcMastered : [],
+  bookmarks: bookmarks && typeof bookmarks === 'object' ? bookmarks : {},
+  speedBest: typeof speedBest === 'number' ? speedBest : 0,
+  activeExam: storageGet('cpns_v6_active_exam', null)
+ };
+}
+function applyCloudState(state) {
+ if (!state || typeof state !== 'object') return;
+ _applyingCloudState = true;
+ try {
+  if (state.theme === 'dark' || state.theme === 'light') {
+   document.documentElement.setAttribute('data-theme', state.theme);
+   storageSet('cpns_theme_v6', state.theme);
+   const tb = document.getElementById('themeBtn');
+   if (tb) tb.textContent = state.theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+  }
+  if (typeof state.vibe === 'string' && state.vibe) {
+   applyVibe(state.vibe);
+  }
+  if (Array.isArray(state.doneMaterials)) { doneMaterials = state.doneMaterials; storageSet('cpns_v6_done_mats', doneMaterials); }
+  if (Array.isArray(state.toHistory)) { toHistory = state.toHistory; storageSet('cpns_v6_to_history', toHistory); }
+  if (Array.isArray(state.mistakeIds)) { mistakeIds = state.mistakeIds; storageSet('cpns_v6_mistakes', mistakeIds); }
+  if (state.subStats && typeof state.subStats === 'object') { subStats = state.subStats; storageSet('cpns_v6_sub_stats', subStats); }
+  if (state.habitData && typeof state.habitData === 'object') { habitData = state.habitData; storageSet('cpns_v6_habits', habitData); }
+  if (Array.isArray(state.fcMastered)) { fcMastered = state.fcMastered; storageSet('cpns_v6_fc_mastered', fcMastered); }
+  if (state.bookmarks && typeof state.bookmarks === 'object') { bookmarks = state.bookmarks; storageSet('cpns_v6_bookmarks', bookmarks); }
+  if (typeof state.speedBest === 'number') { speedBest = state.speedBest; storageSet('cpns_v6_speed_best', speedBest); }
+  if (state.activeExam && typeof state.activeExam === 'object') { storageSet('cpns_v6_active_exam', state.activeExam); }
+  renderDashboard();
+  renderMaterials();
+  renderCoachHeader();
+  renderScoreChart();
+  selectFcDeck(currentFcDeckKey || 'pecahan');
+  updateResumeBanners();
+  updateMistakeButtons();
+  updateBookmarkCounts();
+ } finally {
+  _applyingCloudState = false;
+ }
+}
+window.addEventListener('message', (event) => {
+ if (event.origin !== window.location.origin) return;
+ const msg = event.data;
+ if (!msg || typeof msg !== 'object') return;
+ if (msg.type === 'RNIP_APPLY_CLOUD_STATE' && msg.state) {
+  applyCloudState(msg.state);
+ }
+});
 function init() {
- const savedTheme = storageGet('cpns_theme_v6', null) || (function(){ try { return localStorage.getItem('cpns_theme') || 'light'; } catch(e){ return 'light'; } })();
+ const savedTheme = getEffectiveTheme();
  document.documentElement.setAttribute('data-theme', savedTheme);
  document.getElementById('themeBtn').textContent = savedTheme === 'dark' ? '☀️ Light' : '🌙 Dark';
  initScratchpad();
@@ -5892,6 +6016,10 @@ function init() {
  updateResumeBanners();
  updateMistakeButtons();
  updateBookmarkCounts();
+ if (window.parent && window.parent !== window) {
+  try { window.parent.postMessage({ type: 'RNIP_READY', state: collectSyncState() }, window.location.origin); } catch (e) {}
+ }
+ _bootDone = true;
 }
 
 function nextQuote() {
@@ -6117,6 +6245,8 @@ function exportBackup() {
  const payload = {
   version: 'cpns_v6',
   exportedAt: new Date().toISOString(),
+  theme: document.documentElement.getAttribute('data-theme') || 'light',
+  vibe: currentVibe || 'periwinkle',
   doneMaterials, toHistory, mistakeIds, subStats, habitData, fcMastered, bookmarks, speedBest
  };
  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -6144,6 +6274,15 @@ function importBackup(event) {
    fcMastered = data.fcMastered || [];
    bookmarks = data.bookmarks || {};
    speedBest = data.speedBest || 0;
+   if (data.theme === 'dark' || data.theme === 'light') {
+    document.documentElement.setAttribute('data-theme', data.theme);
+    storageSet('cpns_theme_v6', data.theme);
+    const tb = document.getElementById('themeBtn');
+    if (tb) tb.textContent = data.theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+   }
+   if (typeof data.vibe === 'string' && data.vibe) {
+    applyVibe(data.vibe);
+   }
    storageSet('cpns_v6_bookmarks', bookmarks);
    storageSet('cpns_v6_speed_best', speedBest);
    storageSet('cpns_v6_done_mats', doneMaterials);

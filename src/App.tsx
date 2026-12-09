@@ -1,5 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Check, Columns2, Copy, Download, Moon, Sun } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  Cloud,
+  CloudOff,
+  Columns2,
+  Copy,
+  Download,
+  LogOut,
+  Moon,
+  Sun,
+} from 'lucide-react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   DUAL_PASTEL_THEMES,
   generateDualCss,
@@ -14,6 +25,17 @@ import { RoadToNipPreview } from './components/RoadToNipPreview';
 import { TokenInspector } from './components/TokenInspector';
 import { DesignPrinciples } from './components/DesignPrinciples';
 import { downloadEditedHtml, EDITED_HTML_PREVIEW_URL } from './utils/downloadEditedHtml';
+import { auth, logOut, signInWithGoogle } from './firebase';
+import {
+  fetchCloudStudyState,
+  mergeLocalAndCloudState,
+  readLocalStudyState,
+  sanitizeStudyState,
+  saveCloudStudyState,
+  type StudySyncState,
+  type ThemeMode,
+  writeLocalStudyState,
+} from './services/studySync';
 
 type PreviewLayout = 'split' | 'dark' | 'light';
 
@@ -75,6 +97,171 @@ export default function App() {
   const [copiedCss, setCopiedCss] = useState<boolean>(false);
   const [headerDownloadStatus, setHeaderDownloadStatus] = useState<string>('');
 
+  // Cloud Sync & Theme Persistence State
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState<boolean>(false);
+  const [syncStatus, setSyncStatus] = useState<string>('');
+  const [studyTheme, setStudyTheme] = useState<ThemeMode>(() => readLocalStudyState().theme);
+
+  const studyIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const cloudHydratedRef = useRef<boolean>(false);
+  const cloudDocExistsRef = useRef<boolean>(false);
+  const latestStateRef = useRef<StudySyncState>(readLocalStudyState());
+  const lastSavedHashRef = useRef<string>('');
+  const saveTimerRef = useRef<number | null>(null);
+  const userRef = useRef<User | null>(null);
+
+  const pushStateToIframe = useCallback((state: StudySyncState) => {
+    try {
+      studyIframeRef.current?.contentWindow?.postMessage(
+        { type: 'RNIP_APPLY_CLOUD_STATE', state },
+        window.location.origin
+      );
+    } catch {
+      // Ignore if iframe not mounted yet
+    }
+  }, []);
+
+  const persistToCloud = useCallback(async (uid: string, state: StudySyncState) => {
+    const hash = JSON.stringify(state);
+    if (hash === lastSavedHashRef.current) return;
+    setSyncStatus('Menyimpan...');
+    try {
+      await saveCloudStudyState(uid, state, cloudDocExistsRef.current);
+      cloudDocExistsRef.current = true;
+      lastSavedHashRef.current = hash;
+      setSyncStatus('Tersimpan di Cloud');
+      window.setTimeout(() => {
+        setSyncStatus((prev) => (prev === 'Tersimpan di Cloud' ? '' : prev));
+      }, 2500);
+    } catch (err) {
+      console.error('Cloud sync write error:', err);
+      setSyncStatus('Gagal sync');
+    }
+  }, []);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      userRef.current = nextUser;
+      setUser(nextUser);
+      setAuthReady(true);
+      cloudHydratedRef.current = false;
+      cloudDocExistsRef.current = false;
+      lastSavedHashRef.current = '';
+
+      if (!nextUser) {
+        setSyncStatus('');
+        return;
+      }
+
+      if (!nextUser.emailVerified) {
+        setSyncStatus('Email belum terverifikasi');
+        return;
+      }
+
+      setSyncStatus('Memuat Cloud...');
+      try {
+        const res = await fetchCloudStudyState(nextUser.uid);
+        const localNow = sanitizeStudyState(latestStateRef.current);
+
+        if (res.exists && res.state) {
+          cloudDocExistsRef.current = true;
+          const merged = mergeLocalAndCloudState(localNow, res.state);
+          latestStateRef.current = merged;
+          writeLocalStudyState(merged);
+          setStudyTheme(merged.theme);
+          pushStateToIframe(merged);
+
+          if (JSON.stringify(merged) !== JSON.stringify(res.state)) {
+            await saveCloudStudyState(nextUser.uid, merged, true);
+          }
+          lastSavedHashRef.current = JSON.stringify(merged);
+        } else {
+          await saveCloudStudyState(nextUser.uid, localNow, false);
+          cloudDocExistsRef.current = true;
+          lastSavedHashRef.current = JSON.stringify(localNow);
+          writeLocalStudyState(localNow);
+        }
+
+        cloudHydratedRef.current = true;
+        setSyncStatus('Tersimpan di Cloud');
+        window.setTimeout(() => {
+          setSyncStatus((prev) => (prev === 'Tersimpan di Cloud' ? '' : prev));
+        }, 2500);
+      } catch (err) {
+        console.error('Cloud sync hydrate error:', err);
+        setSyncStatus('Gagal memuat Cloud');
+      }
+    });
+
+    return () => {
+      unsub();
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+      }
+    };
+  }, [pushStateToIframe]);
+
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data as { type?: string; state?: Partial<StudySyncState> } | null;
+      if (!data || typeof data !== 'object' || !data.state) return;
+
+      if (data.type === 'RNIP_READY') {
+        if (userRef.current && cloudHydratedRef.current) {
+          pushStateToIframe(latestStateRef.current);
+        } else {
+          const clean = sanitizeStudyState(data.state);
+          latestStateRef.current = clean;
+          setStudyTheme(clean.theme);
+          writeLocalStudyState(clean);
+        }
+      } else if (data.type === 'RNIP_STATE_CHANGED') {
+        const prev = latestStateRef.current;
+        const clean = sanitizeStudyState(data.state);
+        const appearanceChanged =
+          clean.theme !== prev.theme || clean.vibe !== prev.vibe;
+        latestStateRef.current = clean;
+        setStudyTheme(clean.theme);
+        writeLocalStudyState(clean);
+
+        const activeUser = userRef.current;
+        if (activeUser && activeUser.emailVerified && cloudHydratedRef.current) {
+          if (saveTimerRef.current !== null) {
+            window.clearTimeout(saveTimerRef.current);
+          }
+          saveTimerRef.current = window.setTimeout(() => {
+            saveTimerRef.current = null;
+            void persistToCloud(activeUser.uid, latestStateRef.current);
+          }, appearanceChanged ? 250 : 1000);
+        }
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [persistToCloud, pushStateToIframe]);
+
+  const handleCloudSignIn = async () => {
+    setSyncStatus('Membuka Google...');
+    try {
+      await signInWithGoogle();
+    } catch {
+      setSyncStatus('Login dibatalkan');
+      window.setTimeout(() => setSyncStatus(''), 2500);
+    }
+  };
+
+  const handleCloudSignOut = async () => {
+    try {
+      await logOut();
+      setSyncStatus('');
+    } catch {
+      setSyncStatus('Gagal keluar');
+    }
+  };
+
   const selectedTheme: DualModePastelTheme = useMemo(
     () => DUAL_PASTEL_THEMES.find((t) => t.id === selectedId) ?? DUAL_PASTEL_THEMES[0],
     [selectedId]
@@ -90,8 +277,13 @@ export default function App() {
     [selectedTheme, heroVariant]
   );
 
-  // Studio shell follows Light Mode when inspecting Light Mode, otherwise calm Dark Mode
-  const shellMode: ColorMode = previewLayout === 'light' ? 'light' : 'dark';
+  // Follow user's active study theme in study mode; Studio follows preview layout
+  const shellMode: ColorMode =
+    appMode === 'study'
+      ? studyTheme
+      : previewLayout === 'light'
+        ? 'light'
+        : 'dark';
   const shellTokens = shellMode === 'light' ? lightTokens : darkTokens;
 
   useEffect(() => {
@@ -128,7 +320,7 @@ export default function App() {
   const handleHeaderDownload = async () => {
     setHeaderDownloadStatus('Mengunduh...');
     try {
-      const { sizeKb } = await downloadEditedHtml();
+      const { sizeKb } = await downloadEditedHtml(studyIframeRef.current);
       setHeaderDownloadStatus(`Tersimpan (${sizeKb} KB)`);
       setTimeout(() => setHeaderDownloadStatus(''), 3000);
     } catch {
@@ -138,22 +330,51 @@ export default function App() {
   };
 
   if (appMode === 'study') {
+    const firstName = user?.displayName?.split(' ')[0] || user?.email?.split('@')[0] || 'Akun';
     return (
       <div className="flex flex-col h-dvh w-screen bg-[var(--app-canvas)] text-[var(--app-text)] overflow-hidden">
-        <div className="h-10 shrink-0 px-3 sm:px-5 border-b border-[var(--app-border)] bg-[var(--app-surface)] flex items-center justify-between gap-3 text-xs">
+        <div className="h-10 shrink-0 px-3 sm:px-5 border-b border-[var(--app-border)] bg-[var(--app-surface)] flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0 truncate">
             <span className="font-bold text-[var(--app-text)] truncate">
               Road to NIP v6
             </span>
-            <span className="hidden sm:inline text-[var(--app-muted)] truncate">
+            <span className="hidden lg:inline text-[var(--app-muted)] truncate">
               · 87 Materi · 2.546 Soal · 50 Cheat Sheet · Yippie AI Aktif
             </span>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {authReady && (
+              user ? (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--app-canvas)] border border-[var(--app-border)] text-[var(--app-text)] whitespace-nowrap">
+                  <Cloud className="w-3 h-3 text-[var(--app-success)] shrink-0" />
+                  <span className="font-medium truncate max-w-[110px] sm:max-w-[160px]">
+                    {syncStatus || `${firstName} · Cloud`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCloudSignOut}
+                    title="Keluar dari Cloud Sync"
+                    className="ml-0.5 text-[var(--app-muted)] hover:text-[var(--app-text)] cursor-pointer"
+                  >
+                    <LogOut className="w-3 h-3" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleCloudSignIn}
+                  title="Login Google agar Dark Mode & seluruh progres tersimpan otomatis lintas link & perangkat"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-semibold bg-[var(--app-canvas)] border border-[var(--app-border)] text-[var(--app-text)] hover:bg-[var(--app-surface-hover)] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <CloudOff className="w-3 h-3 text-[var(--app-warm)]" />
+                  <span>{syncStatus || 'Sync Cloud'}</span>
+                </button>
+              )
+            )}
             <button
               type="button"
               onClick={handleHeaderDownload}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium bg-[var(--app-canvas)] border border-[var(--app-border)] text-[var(--app-text)] hover:bg-[var(--app-surface-hover)] transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium bg-[var(--app-canvas)] border border-[var(--app-border)] text-[var(--app-text)] hover:bg-[var(--app-surface-hover)] transition-colors cursor-pointer whitespace-nowrap"
             >
               {headerDownloadStatus.startsWith('Tersimpan') ? (
                 <Check className="w-3 h-3" />
@@ -172,9 +393,17 @@ export default function App() {
           </div>
         </div>
         <iframe
+          ref={studyIframeRef}
           src={EDITED_HTML_PREVIEW_URL}
           title="Road to NIP v6 — Belajar SKD CPNS 2026"
-          className="w-full flex-1 border-0 bg-[#f6f7ff]"
+          onLoad={() => {
+            if (userRef.current && cloudHydratedRef.current) {
+              pushStateToIframe(latestStateRef.current);
+            }
+          }}
+          className={`w-full flex-1 border-0 ${
+            studyTheme === 'dark' ? 'bg-[#090d16]' : 'bg-[#f6f7ff]'
+          }`}
         />
       </div>
     );
